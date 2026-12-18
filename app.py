@@ -82,7 +82,28 @@ with tab2:
 
 with tab3:
     st.header("Pencatatan Sesi Belajar")
-    st.write("Fitur ini sedang dikerjakan.")
+
+    with st.form("form_sesi", clear_on_submit=True):
+        matkul_sesi = st.text_input("Mata kuliah")
+        durasi = st.number_input("Durasi belajar (menit)", step=1, value=60)
+        hari_sesi = st.selectbox("Hari belajar", logika.DAFTAR_HARI)
+        kirim_sesi = st.form_submit_button("Catat sesi")
+
+    if kirim_sesi:
+        valid, pesan = logika.validasi_sesi(matkul_sesi, durasi, hari_sesi)
+
+        if not valid:
+            st.error(pesan)
+        else:
+            sesi_baru = logika.buat_sesi(matkul_sesi, durasi, hari_sesi)
+            data["sesi"].append(sesi_baru)
+            st.success("Sesi belajar berhasil dicatat.")
+
+    if data["sesi"]:
+        tabel = logika.data_tabel_rekap(data["sesi"])
+        total_semua = sum(baris["Total Jam Belajar"] for baris in tabel)
+        st.metric("Total jam belajar", round(total_semua, 2))
+        st.table(tabel)
 
 with tab4:
     st.header("Evaluasi Efektivitas Belajar")
