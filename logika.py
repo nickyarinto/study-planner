@@ -1,3 +1,4 @@
+import hashlib
 from datetime import datetime
 
 # ============================================================
@@ -97,6 +98,8 @@ def urutkan_jadwal(daftar_jadwal):
 # ============================================================
 # FITUR 2: PENGELOLAAN TUGAS DAN PENGINGAT TENGGAT
 # ============================================================
+IKON_STATUS = {"Terlambat": "🔴", "Mendesak": "🟡", "Aman": "🟢"}
+
 # ------------------------------------------------------------
 # CLASS TUGAS
 # ------------------------------------------------------------
@@ -286,7 +289,7 @@ def data_tabel_tugas(daftar_tugas):
             "Mata Kuliah": tugas.matkul,
             "Jenis": tugas.jenis,
             "Tenggat": tugas.teks_tenggat(),
-            "Status": tugas.status(),
+            "Status": IKON_STATUS[tugas.status()] + " " + tugas.status(),
             "Selesai": "Ya" if tugas.selesai else "Belum",
             "Pengingat": tugas.pengingat(),
         })
@@ -439,6 +442,85 @@ def evaluasi_belajar(daftar_sesi, daftar_tugas, target_jam):
         "kategori": kategori,
         "saran": buat_saran(kategori),
     }
+
+# ============================================================
+# TAMBAHAN UNTUK ANTARMUKA: TABEL JADWAL, BERANDA, AKUN
+# ============================================================
+
+def data_tabel_jadwal(daftar_jadwal):
+    "Mengubah jadwal menjadi list dictionary untuk tabel."
+
+    baris = []
+
+    for jadwal in urutkan_jadwal(daftar_jadwal):
+        baris.append({
+            "Hari": jadwal["hari"],
+            "Mata Kuliah": jadwal["nama_matkul"],
+            "Jam": jadwal["jam_mulai"] + " - " + jadwal["jam_selesai"],
+        })
+
+    return baris
+
+
+def ringkasan_beranda(data):
+    "Menghitung angka ringkasan untuk halaman beranda."
+
+    total_jam = 0
+
+    for jam in rekap_jam_belajar(data["sesi"]).values():
+        total_jam += jam
+
+    return {
+        "kuliah": len(data["jadwal"]),
+        "tugas": len(data["tugas"]),
+        "jam": round(total_jam, 2),
+    }
+
+
+def daftar_matkul(daftar_jadwal):
+    "Mengambil nama mata kuliah unik dari jadwal memakai set."
+
+    nama_unik = set()
+
+    for jadwal in daftar_jadwal:
+        nama_unik.add(jadwal["nama_matkul"])
+
+    return sorted(nama_unik)
+
+
+def acak_sandi(sandi):
+    "Mengubah sandi menjadi hash agar tidak tersimpan sebagai teks biasa."
+
+    return hashlib.sha256(sandi.encode("utf-8")).hexdigest()
+
+
+def daftar_akun(akun, username, sandi):
+    "Membuat akun baru di dictionary akun (disimpan selama sesi)."
+
+    username = str(username).strip()
+
+    if not username or not str(sandi).strip():
+        return False, "Username dan password tidak boleh kosong!"
+
+    if len(str(sandi)) < 4:
+        return False, "Password minimal 4 karakter!"
+
+    if username in akun:
+        return False, "Username sudah dipakai!"
+
+    akun[username] = acak_sandi(str(sandi))
+    return True, "Akun berhasil dibuat. Silakan masuk."
+
+
+def masuk_akun(akun, username, sandi):
+    "Memeriksa username dan password."
+
+    username = str(username).strip()
+
+    if username in akun and akun[username] == acak_sandi(str(sandi)):
+        return True, "Berhasil masuk."
+
+    return False, "Username atau password salah!"
 
 # ============================================================
 # PENGUJIAN baru bisa dijalankan di terminal,
@@ -600,3 +682,18 @@ if __name__ == "__main__":
     print("\nPengujian validasi target:")
     for target in (0, -5, "abc"):
         print(f"- {validasi_target(target)[1]}")
+
+    # ========================================================
+    # PENGUJIAN TAMBAHAN: AKUN DAN BERANDA
+    # ========================================================
+    print("\n" + "=" * 68)
+    print("PENGUJIAN TAMBAHAN - AKUN DAN BERANDA")
+    print("=" * 68)
+
+    akun = {}
+    print(daftar_akun(akun, "nicky", "abcd")[1])
+    print(daftar_akun(akun, "nicky", "abcd")[1])
+    print(daftar_akun(akun, "", "abcd")[1])
+    print(masuk_akun(akun, "nicky", "abcd")[1])
+    print(masuk_akun(akun, "nicky", "salah")[1])
+    print(ringkasan_beranda({"jadwal": [], "tugas": [], "sesi": contoh_sesi}))
