@@ -54,7 +54,31 @@ with tab1:
 
 with tab2:
     st.header("Pengelolaan Tugas dan Pengingat Tenggat")
-    st.write("Fitur ini sedang dikerjakan.")
+
+    with st.form("form_tugas", clear_on_submit=True):
+        nama_tugas = st.text_input("Nama tugas")
+        matkul_tugas = st.text_input("Mata kuliah")
+        sisa_hari = st.number_input("Sisa hari menuju tenggat", step=1, value=3)
+        jenis = st.selectbox("Jenis tugas", ["Individu", "Kelompok"])
+        jumlah_anggota = st.number_input(
+            "Jumlah anggota (isi jika kelompok)", min_value=0, step=1, value=0
+        )
+        kirim_tugas = st.form_submit_button("Tambah tugas")
+
+    if kirim_tugas:
+        valid, pesan = logika.validasi_tugas(nama_tugas, matkul_tugas, sisa_hari, jenis)
+
+        if not valid:
+            st.error(pesan)
+        else:
+            tugas_baru = logika.buat_tugas(
+                nama_tugas, matkul_tugas, sisa_hari, jenis, jumlah_anggota
+            )
+            data["tugas"].append(tugas_baru)
+            st.success("Tugas berhasil ditambahkan.")
+
+    if data["tugas"]:
+        st.table(logika.data_tabel_tugas(data["tugas"]))
 
 with tab3:
     st.header("Pencatatan Sesi Belajar")
