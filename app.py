@@ -19,6 +19,9 @@ tab1, tab2, tab3, tab4 = st.tabs([
     "Evaluasi",
 ])
 
+# ------------------------------------------------------------
+# TAB 1: JADWAL KULIAH
+# ------------------------------------------------------------
 with tab1:
     st.header("Pengelolaan Jadwal Kuliah")
 
@@ -52,6 +55,9 @@ with tab1:
     if data["jadwal"]:
         st.table(logika.urutkan_jadwal(data["jadwal"]))
 
+# ------------------------------------------------------------
+# TAB 2: TUGAS DAN PENGINGAT
+# ------------------------------------------------------------
 with tab2:
     st.header("Pengelolaan Tugas dan Pengingat Tenggat")
 
@@ -80,6 +86,27 @@ with tab2:
     if data["tugas"]:
         st.table(logika.data_tabel_tugas(data["tugas"]))
 
+        # Tandai tugas selesai (dipakai untuk evaluasi di Tab 4)
+        belum_selesai = [t for t in data["tugas"] if not t.selesai]
+
+        if belum_selesai:
+            pilihan = st.selectbox(
+                "Pilih tugas yang sudah selesai",
+                range(len(belum_selesai)),
+                format_func=lambda i: belum_selesai[i].nama
+                + " ("
+                + belum_selesai[i].matkul
+                + ")",
+            )
+            if st.button("Tandai selesai"):
+                belum_selesai[pilihan].tandai_selesai()
+                st.rerun()
+        else:
+            st.success("Semua tugas sudah selesai.")
+
+# ------------------------------------------------------------
+# TAB 3: SESI BELAJAR
+# ------------------------------------------------------------
 with tab3:
     st.header("Pencatatan Sesi Belajar")
 
@@ -105,6 +132,27 @@ with tab3:
         st.metric("Total jam belajar", round(total_semua, 2))
         st.table(tabel)
 
+# ------------------------------------------------------------
+# TAB 4: EVALUASI
+# ------------------------------------------------------------
 with tab4:
     st.header("Evaluasi Efektivitas Belajar")
-    st.write("Fitur ini sedang dikerjakan.")
+
+    target = st.number_input(
+        "Target jam belajar per minggu", min_value=0.0, step=0.5, value=10.0
+    )
+
+    if st.button("Hitung evaluasi"):
+        valid, pesan = logika.validasi_target(target)
+
+        if not valid:
+            st.error(pesan)
+        else:
+            hasil = logika.evaluasi_belajar(data["sesi"], data["tugas"], target)
+
+            st.metric("Total jam belajar", hasil["total_jam"])
+            st.metric("Capaian target (%)", hasil["persen"])
+            st.metric("Hari belajar berbeda", hasil["hari_belajar"])
+            st.metric("Tugas selesai", hasil["tugas_selesai"])
+            st.write("Kategori capaian: " + hasil["kategori"])
+            st.info(hasil["saran"])

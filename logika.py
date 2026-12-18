@@ -287,6 +287,7 @@ def data_tabel_tugas(daftar_tugas):
             "Jenis": tugas.jenis,
             "Tenggat": tugas.teks_tenggat(),
             "Status": tugas.status(),
+            "Selesai": "Ya" if tugas.selesai else "Belum",
             "Pengingat": tugas.pengingat(),
         })
 
@@ -346,6 +347,98 @@ def data_tabel_rekap(daftar_sesi):
         })
 
     return baris
+
+# ============================================================
+# FITUR 4: EVALUASI EFEKTIVITAS BELAJAR
+# ============================================================
+
+BATAS_BAIK = 80
+BATAS_CUKUP = 50
+
+
+def validasi_target(target_jam):
+    "Memeriksa target jam belajar per minggu."
+
+    try:
+        target = float(target_jam)
+    except (ValueError, TypeError):
+        return False, "Target harus berupa angka!"
+
+    if target <= 0:
+        return False, "Target harus lebih dari 0 jam!"
+
+    return True, "Target valid."
+
+
+def hitung_hari_belajar(daftar_sesi):
+    "Menghitung jumlah hari belajar yang berbeda memakai set."
+
+    hari_unik = set()
+
+    for matkul, menit, hari in daftar_sesi:
+        hari_unik.add(hari)
+
+    return len(hari_unik)
+
+
+def hitung_tugas_selesai(daftar_tugas):
+    "Menghitung jumlah tugas yang sudah ditandai selesai."
+
+    jumlah = 0
+
+    for tugas in daftar_tugas:
+        if tugas.selesai:
+            jumlah += 1
+
+    return jumlah
+
+
+def tentukan_kategori(persen):
+    "Menentukan kategori capaian berdasarkan persentase."
+
+    if persen >= BATAS_BAIK:
+        return "Baik"
+    elif persen >= BATAS_CUKUP:
+        return "Cukup"
+    else:
+        return "Kurang"
+
+
+def buat_saran(kategori):
+    "Memberikan saran singkat sesuai kategori capaian."
+
+    if kategori == "Baik":
+        return "Capaian belajar sudah baik. Pertahankan konsistensinya."
+    elif kategori == "Cukup":
+        return "Capaian cukup. Tambah durasi belajar agar target tercapai."
+    return "Capaian masih kurang. Sisihkan waktu belajar setiap hari."
+
+
+def evaluasi_belajar(daftar_sesi, daftar_tugas, target_jam):
+    """
+    Menghitung evaluasi efektivitas belajar.
+
+    Hasil berupa dictionary berisi total jam, persentase capaian,
+    jumlah hari belajar, jumlah tugas selesai, kategori, dan saran.
+    """
+
+    total_menit = 0
+
+    for matkul, menit, hari in daftar_sesi:
+        total_menit += menit
+
+    total_jam = total_menit / 60
+    persen = total_jam / float(target_jam) * 100
+    kategori = tentukan_kategori(persen)
+
+    return {
+        "total_jam": round(total_jam, 2),
+        "persen": round(persen, 1),
+        "hari_belajar": hitung_hari_belajar(daftar_sesi),
+        "tugas_selesai": hitung_tugas_selesai(daftar_tugas),
+        "kategori": kategori,
+        "saran": buat_saran(kategori),
+    }
 
 # ============================================================
 # PENGUJIAN baru bisa dijalankan di terminal,
@@ -490,3 +583,20 @@ if __name__ == "__main__":
     ]
     for kasus in kasus_sesi:
         print(f"- {validasi_sesi(*kasus)[1]}")
+
+    # ========================================================
+    # PENGUJIAN FITUR 4: EVALUASI EFEKTIVITAS BELAJAR
+    # ========================================================
+    print("\n" + "=" * 68)
+    print("PENGUJIAN FITUR 4 - EVALUASI EFEKTIVITAS BELAJAR")
+    print("=" * 68)
+
+    data["tugas"][0].tandai_selesai()
+    hasil = evaluasi_belajar(contoh_sesi, data["tugas"], 4)
+
+    for kunci, nilai in hasil.items():
+        print(f"{kunci}: {nilai}")
+
+    print("\nPengujian validasi target:")
+    for target in (0, -5, "abc"):
+        print(f"- {validasi_target(target)[1]}")
