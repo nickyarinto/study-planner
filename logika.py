@@ -293,6 +293,61 @@ def data_tabel_tugas(daftar_tugas):
     return baris
 
 # ============================================================
+# FITUR 3: PENCATATAN SESI BELAJAR
+# ============================================================
+
+def validasi_sesi(matkul, durasi_menit, hari):
+    "Memeriksa input sesi belajar sebelum disimpan."
+
+    if not str(matkul).strip():
+        return False, "Mata kuliah tidak boleh kosong!"
+
+    try:
+        durasi = int(durasi_menit)
+    except (ValueError, TypeError):
+        return False, "Durasi harus berupa angka bulat!"
+
+    if durasi <= 0:
+        return False, "Durasi harus lebih dari 0 menit!"
+
+    if hari not in URUTAN_HARI:
+        return False, "Nama hari tidak valid."
+
+    return True, "Sesi valid."
+
+
+def buat_sesi(matkul, durasi_menit, hari):
+    "Membuat satu sesi belajar berbentuk tuple (data tidak berubah)."
+
+    return (str(matkul).strip(), int(durasi_menit), hari)
+
+
+def rekap_jam_belajar(daftar_sesi):
+    "Menjumlahkan durasi belajar per mata kuliah, hasilnya dalam jam."
+
+    total_jam = {}
+
+    for matkul, menit, hari in daftar_sesi:
+        jam = menit / 60
+        total_jam[matkul] = total_jam.get(matkul, 0) + jam
+
+    return total_jam
+
+
+def data_tabel_rekap(daftar_sesi):
+    "Mengubah hasil rekap menjadi list dictionary untuk tabel."
+
+    baris = []
+
+    for matkul, jam in rekap_jam_belajar(daftar_sesi).items():
+        baris.append({
+            "Mata Kuliah": matkul,
+            "Total Jam Belajar": round(jam, 2),
+        })
+
+    return baris
+
+# ============================================================
 # PENGUJIAN baru bisa dijalankan di terminal,
 # belum bisa diaplikasi
 # ============================================================
@@ -410,57 +465,28 @@ if __name__ == "__main__":
     for kasus in kasus_validasi:
         print(f"- {validasi_tugas(*kasus)[1]}")
 
-# ============================================================
-# FITUR 3: PENCATATAN SESI BELAJAR
-# ============================================================
+    # ========================================================
+    # PENGUJIAN FITUR 3: PENCATATAN SESI BELAJAR
+    # ========================================================
+    print("\n" + "=" * 68)
+    print("PENGUJIAN FITUR 3 - REKAP JAM BELAJAR")
+    print("=" * 68)
 
-def validasi_sesi(matkul, durasi_menit, hari):
-    "Memeriksa input sesi belajar sebelum disimpan."
+    contoh_sesi = [
+        buat_sesi("Matematika Komputer", 90, "Senin"),
+        buat_sesi("Matematika Komputer", 30, "Selasa"),
+        buat_sesi("Sistem Operasi", 45, "Senin"),
+    ]
 
-    if not str(matkul).strip():
-        return False, "Mata kuliah tidak boleh kosong!"
+    for baris in data_tabel_rekap(contoh_sesi):
+        print(f"{baris['Mata Kuliah']}: {baris['Total Jam Belajar']} jam")
 
-    try:
-        durasi = int(durasi_menit)
-    except (ValueError, TypeError):
-        return False, "Durasi harus berupa angka bulat!"
-
-    if durasi <= 0:
-        return False, "Durasi harus lebih dari 0 menit!"
-
-    if hari not in URUTAN_HARI:
-        return False, "Nama hari tidak valid."
-
-    return True, "Sesi valid."
-
-
-def buat_sesi(matkul, durasi_menit, hari):
-    "Membuat satu sesi belajar berbentuk tuple (data tidak berubah)."
-
-    return (str(matkul).strip(), int(durasi_menit), hari)
-
-
-def rekap_jam_belajar(daftar_sesi):
-    "Menjumlahkan durasi belajar per mata kuliah, hasilnya dalam jam."
-
-    total_jam = {}
-
-    for matkul, menit, hari in daftar_sesi:
-        jam = menit / 60
-        total_jam[matkul] = total_jam.get(matkul, 0) + jam
-
-    return total_jam
-
-
-def data_tabel_rekap(daftar_sesi):
-    "Mengubah hasil rekap menjadi list dictionary untuk tabel."
-
-    baris = []
-
-    for matkul, jam in rekap_jam_belajar(daftar_sesi).items():
-        baris.append({
-            "Mata Kuliah": matkul,
-            "Total Jam Belajar": round(jam, 2),
-        })
-
-    return baris
+    print("\nPengujian validasi sesi:")
+    kasus_sesi = [
+        ("", 60, "Senin"),
+        ("Sistem Operasi", "abc", "Senin"),
+        ("Sistem Operasi", -10, "Senin"),
+        ("Sistem Operasi", 60, "Hari Ini"),
+    ]
+    for kasus in kasus_sesi:
+        print(f"- {validasi_sesi(*kasus)[1]}")
