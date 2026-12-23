@@ -24,6 +24,37 @@ URUTAN_HARI = {
 
 DAFTAR_HARI = list(URUTAN_HARI.keys())
 
+# Pilihan jam: 00:00 sampai 23:55
+DAFTAR_JAM = []
+for jam in range(24):
+    for menit in range(0, 60, 5):
+        DAFTAR_JAM.append(str(jam).zfill(2) + ":" + str(menit).zfill(2))
+
+
+# Nama matkul yang bentrok
+def gabung_nama_matkul(daftar_jadwal):
+    nama = []
+    for jadwal in daftar_jadwal:
+        nama.append(jadwal["nama_matkul"])
+    return ", ".join(nama)
+
+
+# Tugas yang belum selesai
+def ambil_belum_selesai(daftar_tugas):
+    hasil = []
+    for tugas in daftar_tugas:
+        if not tugas.selesai:
+            hasil.append(tugas)
+    return hasil
+
+
+# Tulisan untuk pilihan tugas
+def buat_label_tugas(daftar_tugas):
+    label = []
+    for tugas in daftar_tugas:
+        nomor = len(label) + 1
+        label.append(str(nomor) + ". " + tugas.nama + " (" + tugas.matkul + ")")
+    return label
 
 def ubah_waktu(jam):
     "Mengubah teks jam HH:MM menjadi objek datetime."
